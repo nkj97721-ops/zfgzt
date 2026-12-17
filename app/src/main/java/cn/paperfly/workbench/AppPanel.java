@@ -1047,7 +1047,7 @@ final class AppPanel extends Dialog {
             component = entry.component;
             key = entry.key;
             userId = entry.userId;
-            name.setText(entry.name);
+            name.setText(entry.freezeState == 0 ? entry.name : entry.name + " · 冻结");
             int height = tileHeight();
             // GridView marks its first measurement tile for attachment in these layout params.
             if (getLayoutParams().height != height) {
@@ -1063,7 +1063,7 @@ final class AppPanel extends Dialog {
             badge.setVisibility(selected == null ? View.GONE : View.VISIBLE);
             String state = selected == null ? (pinning ? "固定应用" : choosing() ? "选择应用" : "添加应用")
                     : pinning ? "已固定" : choosing() ? "已选择" : "已加入";
-            setContentDescription(entry.name + "，" + state);
+            setContentDescription(entry.name + (entry.freezeState == 0 ? "" : "，已冻结，打开时自动解冻") + "，" + state);
             bindIcon();
         }
 
