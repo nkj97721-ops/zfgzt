@@ -33,4 +33,12 @@ jobs:
       - name: Run unit tests, assemble, and lint
         run: |
           chmod +x ./gradlew
-          ./gradlew :app:testDebugUnitTest :wireless-adb:testDebugUnitTest :app:assembleDebug :app:lintDebug
+          ./gradlew :app:testDebugUnitTest :wireless-adb:testDebugUnitTest :app:assembleDebug :app:assembleRelease :app:lintDebug
+
+      - name: Upload release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zfgzt-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
