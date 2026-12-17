@@ -49,16 +49,22 @@ final class AppCatalog {
     static final class Entry {
         final String name, component, packageName, nameKey, section, searchKey, key;
         final int userId;
+        final int freezeState;
 
         Entry(String name, String component, String packageName, String romanized) {
-            this(name,component,packageName,romanized,0);
+            this(name,component,packageName,romanized,0,0);
         }
 
         Entry(String name, String component, String packageName, String romanized, int userId) {
+            this(name,component,packageName,romanized,userId,0);
+        }
+
+        Entry(String name, String component, String packageName, String romanized, int userId, int freezeState) {
             this.name = name;
             this.component = component;
             this.packageName = packageName;
             this.userId = userId;
+            this.freezeState = freezeState;
             key = userId + ":" + component;
             nameKey = romanized.toUpperCase(Locale.ROOT).trim();
             section = !nameKey.isEmpty() && nameKey.charAt(0) >= 'A' && nameKey.charAt(0) <= 'Z'
@@ -293,8 +299,10 @@ final class AppCatalog {
                 } catch (RuntimeException missingLabel) {
                     Log.d("AppCatalog", "Launcher label unavailable for " + component, missingLabel);
                 }
-                appendDistinct(entries, seen, new Entry(name, component, activity.packageName, name));
+                appendDistinct(entries, seen, new Entry(name, component, activity.packageName, name,
+                        0, AppLaunchEntries.freezeState(activity)));
             }
+            loadShellApplications(version, entries, seen);
             loadClones(version, entries, seen);
         } catch (RuntimeException error) {
             Log.w("AppCatalog", "Launcher query failed", error);
@@ -314,7 +322,7 @@ final class AppCatalog {
             for (Entry entry : entries) {
                 if (version != generation) return;
                 indexed.add(new Entry(entry.name, entry.component, entry.packageName,
-                        latin.transliterate(AppSearchIndex.prepareForTransliteration(entry.name)), entry.userId));
+                        latin.transliterate(AppSearchIndex.prepareForTransliteration(entry.name)), entry.userId, entry.freezeState));
             }
         } catch (RuntimeException error) {
             Log.w("AppCatalog", "Pinyin index unavailable", error);
@@ -325,6 +333,33 @@ final class AppCatalog {
             if (version == generation)
                 publish(new Snapshot(Collections.unmodifiableList(indexed), State.READY, false));
         });
+    }
+
+    private void loadShellApplications(int version, List<Entry> entries, Set<String> seen) {
+        IWorkbenchService service = BridgeState.service();
+        if (service == null) return;
+        try {
+            android.os.Bundle result = service.applicationDirectory();
+            if (result == null || !result.getBoolean("success")) return;
+            List<String> components = result.getStringArrayList("components");
+            List<String> labels = result.getStringArrayList("labels");
+            List<Integer> users = result.getIntegerArrayList("users");
+            List<Integer> states = result.getIntegerArrayList("freeze_states");
+            if (components == null || labels == null || users == null || states == null
+                    || components.size() != labels.size() || components.size() != users.size()
+                    || components.size() != states.size()) return;
+            for (int i = 0; i < components.size(); i++) {
+                if (version != generation) return;
+                ComponentName component = ComponentName.unflattenFromString(components.get(i));
+                if (component == null || ownPackage.equals(component.getPackageName())) continue;
+                String label = labels.get(i);
+                if (label == null || label.trim().isEmpty()) label = component.getPackageName();
+                appendDistinct(entries, seen, new Entry(label, component.flattenToString(),
+                        component.getPackageName(), label, users.get(i), states.get(i)));
+            }
+        } catch (Exception error) {
+            Log.w("AppCatalog", "ADB application directory unavailable; keeping launcher results", error);
+        }
     }
 
     private void loadClones(int version, List<Entry> entries, Set<String> seen) {
