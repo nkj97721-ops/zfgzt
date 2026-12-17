@@ -2,14 +2,14 @@ package cn.paperfly.workbench;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-/** Sorts a directory snapshot once so searching can filter it without sorting again. */
+/** The application directory always uses one stable alphabetical order. */
 final class AppListOrder {
+    // Kept as compatibility values for older saved callers; the picker exposes NAME only.
     enum Mode {
-        RECENT("最近使用"), NAME("名称 A–Z"), INSTALLED("最近安装");
+        RECENT("名称 A–Z"), NAME("名称 A–Z"), INSTALLED("名称 A–Z");
 
         final String label;
         Mode(String label) { this.label = label; }
@@ -19,23 +19,10 @@ final class AppListOrder {
                                          List<String> recent, Map<String, Long> installed) {
         Comparator<AppCatalog.Entry> byName = Comparator
                 .comparing((AppCatalog.Entry entry) -> entry.nameKey)
+                .thenComparing(entry -> entry.name.toUpperCase(java.util.Locale.ROOT))
                 .thenComparing(entry -> entry.component);
-        Comparator<AppCatalog.Entry> order = byName;
-        if (mode == Mode.RECENT) {
-            Map<String, Integer> ranks = new HashMap<>();
-            for (int i = 0; i < recent.size(); i++) {
-                String component = recent.get(i);
-                int slash = component.indexOf('/');
-                if (slash > 0) ranks.putIfAbsent(component.substring(0, slash), i);
-            }
-            order = Comparator.comparingInt((AppCatalog.Entry entry) ->
-                    ranks.getOrDefault(entry.packageName, Integer.MAX_VALUE)).thenComparing(byName);
-        } else if (mode == Mode.INSTALLED) {
-            order = Comparator.comparingLong((AppCatalog.Entry entry) ->
-                    installed.getOrDefault(entry.packageName, 0L)).reversed().thenComparing(byName);
-        }
         List<AppCatalog.Entry> result = new ArrayList<>(entries);
-        result.sort(order);
+        result.sort(byName);
         return result;
     }
 }
