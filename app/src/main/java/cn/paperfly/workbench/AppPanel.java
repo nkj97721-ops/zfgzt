@@ -205,7 +205,7 @@ final class AppPanel extends Dialog {
     private AppPanel bounded() {
         getContext().getTheme().applyStyle(R.style.BoundedAppPickerTheme, true);
         bounded = true;
-        order = AppListOrder.Mode.RECENT;
+        order = AppListOrder.Mode.NAME;
         return this;
     }
 
@@ -379,13 +379,13 @@ final class AppPanel extends Dialog {
         search.setContentDescription("搜索应用");
         if (bounded) {
             LinearLayout field = row();
-            field.setPaddingRelative(dp(12),0,dp(6),0);
-            field.setBackground(WorkbenchUi.field(activity,20));
-            field.addView(WorkbenchUi.icon(activity,WorkbenchIcon.Kind.SEARCH,MUTED),
-                    new LinearLayout.LayoutParams(dp(16),dp(16)));
-            search.setPaddingRelative(dp(8),0,dp(4),0);
+            field.setPaddingRelative(dp(12), 0, dp(6), 0);
+            field.setBackground(WorkbenchUi.field(activity, 20));
+            field.addView(WorkbenchUi.icon(activity, WorkbenchIcon.Kind.SEARCH, MUTED),
+                    new LinearLayout.LayoutParams(dp(16), dp(16)));
+            search.setPaddingRelative(dp(8), 0, dp(4), 0);
             search.setBackground(null);
-            field.addView(search,new LinearLayout.LayoutParams(0,-1,1));
+            field.addView(search, new LinearLayout.LayoutParams(0, -1, 1));
             clearSearch = new ImageButton(activity);
             clearSearch.setImageDrawable(new WorkbenchIcon(WorkbenchIcon.Kind.CLOSE, MUTED));
             clearSearch.setScaleType(ImageView.ScaleType.FIT_CENTER);
@@ -395,34 +395,15 @@ final class AppPanel extends Dialog {
             clearSearch.setVisibility(View.GONE);
             clearSearch.setOnClickListener(v -> search.setText(""));
             field.addView(clearSearch, new LinearLayout.LayoutParams(dp(30), dp(30)));
-            searchRow.addView(field,new LinearLayout.LayoutParams(0,dp(40),1));
-            sortButton = WorkbenchUi.button(activity,"",false);
-            sortButton.setTextSize(12);
-            sortButton.setSingleLine(true);
-            sortButton.setMinHeight(dp(40));
-            sortButton.setMinimumHeight(dp(40));
-            sortButton.setPaddingRelative(dp(12),0,dp(10),0);
-            sortButton.setBackground(WorkbenchUi.touchBorder(activity,WorkbenchUi.FIELD,WorkbenchUi.LINE,20));
-            Drawable chevron = new WorkbenchIcon(WorkbenchIcon.Kind.CHEVRON_DOWN,MUTED);
-            chevron.setBounds(0,0,dp(14),dp(14));
-            sortButton.setCompoundDrawablesRelative(null,null,chevron,null);
-            sortButton.setCompoundDrawablePadding(dp(4));
+            searchRow.addView(field, new LinearLayout.LayoutParams(-1, dp(40)));
         } else {
-            search.setPadding(dp(12),0,dp(12),0);
-            search.setBackground(round(0x30ffffff,15));
-            searchRow.addView(search,new LinearLayout.LayoutParams(0,dp(44),1));
-            sortButton = action("", INK);
+            search.setPadding(dp(12), 0, dp(12), 0);
+            search.setBackground(round(0x30ffffff, 15));
+            searchRow.addView(search, new LinearLayout.LayoutParams(-1, dp(44)));
         }
-        sortButton.setOnClickListener(this::showSortChoices);
-        LinearLayout.LayoutParams sortSpace = bounded
-                ? new LinearLayout.LayoutParams(-2, dp(40))
-                : new LinearLayout.LayoutParams(dp(104), dp(48));
-        sortSpace.setMarginStart(dp(bounded ? 8 : 6));
-        searchRow.addView(sortButton,sortSpace);
-        LinearLayout.LayoutParams searchRowLp = new LinearLayout.LayoutParams(-1,-2);
+        LinearLayout.LayoutParams searchRowLp = new LinearLayout.LayoutParams(-1, -2);
         if (bounded) searchRowLp.topMargin = dp(10);
         box.addView(searchRow, searchRowLp);
-        updateSortButton();
     }
 
     private void configureWindow() {
