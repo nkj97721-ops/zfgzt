@@ -5063,7 +5063,7 @@ public final class StageActivity extends Activity {
                 presentation.clearPrimaryCanvasRequest();
                 parallelTiles.clear();
                 for(AppWindow w:windows){railActivity.forget(w.display);w.activityPaused=false;w.clearRailFrame();w.cancelTouch();w.removed=true;scene.removeView(w);scene.removeView(w.badge);scene.removeView(w.chrome);}windows.clear();canvasBudget.clear();
-                draft=new WorkspaceDraft(definition);slots.bind(draft);lastQueuedDraft=definition;persistence.saveCurrent(definition,this::saveFailed);style=definition.style;background.apply(this,backdropHost,style);
+                draft=new WorkspaceDraft(definition);slots.bind(draft);slots.flattenGroups();lastQueuedDraft=draft.snapshot();persistence.saveCurrent(draft.snapshot(),this::saveFailed);style=definition.style;background.apply(this,backdropHost,style);
                 initial=draft.targets();started=false;layoutDirty=true;relayout();connect();
                 switchingDefinition=false;
                 if(!paused&&!stopped)resumeStageUi(false);else syncTouchLayer();
