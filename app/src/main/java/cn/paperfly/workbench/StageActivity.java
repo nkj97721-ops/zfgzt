@@ -614,6 +614,17 @@ public final class StageActivity extends Activity {
         }
         return names;
     }
+    private String appDirectoryLabel(String component) {
+        AppCatalog.Snapshot snapshot = AppCatalog.get(this).current();
+        if (snapshot != null) {
+            for (AppCatalog.Entry entry : snapshot.entries) {
+                if (component.equals(entry.component)) return entry.name;
+            }
+        }
+        ComponentName name = ComponentName.unflattenFromString(component);
+        return name == null ? component : name.getPackageName();
+    }
+
     private AppWindow addTarget(AppTarget target){return addTarget(target,false);}
     private AppWindow addTarget(AppTarget target,boolean selectAsPrimary){
         String component=target.component;
@@ -621,11 +632,12 @@ public final class StageActivity extends Activity {
         for(AppWindow w:windows)if(w.windowId.equals(target.id)){select(w);return null;}
         PackageManager packages=getPackageManager();
         ActivityInfo info=AppLaunchEntries.find(packages,name);
-        String label=info==null?name.getPackageName()+" · 暂不可用":AppLaunchEntries.label(packages,info);
+        String directoryLabel = appDirectoryLabel(component);
+        String label=info==null?directoryLabel:AppLaunchEntries.label(packages,info);
         AppWindow w=new AppWindow(nextId++,target,label,info);windows.add(w);draft.addInstance(target);slots.add(w.id,target);
         if(selectAsPrimary&&!parallelMode())slots.select(w.id);
         if(parallelMode()){syncParallelTiles();layoutDirty=true;}
-        w.available=info!=null||target.userId!=0;
+        w.available=info!=null||target.userId!=0||ActivationHost.ready();
         resizeSurface(w,false,presentation.workspaceFullscreen());
         scene.addView(w,new FrameLayout.LayoutParams(w.canvasWidth,w.canvasHeight));
         scene.addView(w.badge,new FrameLayout.LayoutParams(dp(30),dp(30)));
