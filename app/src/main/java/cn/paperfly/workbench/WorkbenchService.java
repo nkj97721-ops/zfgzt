@@ -2,6 +2,10 @@ package cn.paperfly.workbench;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Binder;
 import android.os.IBinder;
 import android.os.RemoteException;
@@ -37,6 +41,8 @@ public class WorkbenchService extends IWorkbenchService.Stub {
     private static final Pattern RECT = Pattern.compile(
             "\\bbounds=\\[(-?\\d+),(-?\\d+)\\]\\[(-?\\d+),(-?\\d+)\\]");
     private final int ownerUid;
+    private final Context serviceContext;
+    private final int ownerUser;
     private final StageEngine stageEngine;
     private final LiveWindowEngine liveEngine;
     private final RecentTaskAccess recentTasks;
@@ -49,6 +55,8 @@ public class WorkbenchService extends IWorkbenchService.Stub {
 
     WorkbenchService(int ownerUid, Context serviceContext, boolean legacyWindows) {
         this.ownerUid = ownerUid;
+        this.serviceContext = serviceContext.getApplicationContext();
+        this.ownerUser = ownerUid / 100000;
         // Physical-window commands and recovery journals belong to the standalone ADB helper.
         stageEngine = legacyWindows ? new StageEngine() : null;
         recentTasks = new RecentTaskAccess(serviceContext,ownerUid);
@@ -173,30 +181,131 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         try{return cloneApps.applications();}finally{Binder.restoreCallingIdentity(identity);}
     }
 
+    /** Query launcher entries using the helper's Shell identity, including disabled and hidden apps. */
+    @Override public synchronized Bundle applicationDirectory() {
+        checkCaller();
+        long identity = Binder.clearCallingIdentity();
+        Bundle result = new Bundle();
+        ArrayList<String> components = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        ArrayList<Integer> users = new ArrayList<>();
+        ArrayList<Integer> freezeStates = new ArrayList<>();
+        try {
+            PackageManager packages = serviceContext.getPackageManager();
+            int flags = PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_UNINSTALLED_PACKAGES;
+            List<ResolveInfo> entries = packages.queryIntentActivities(AppLaunchEntries.launcherIntent(), flags);
+            Set<String> seen = new HashSet<>();
+            for (ResolveInfo resolved : entries) {
+                ActivityInfo activity = resolved.activityInfo;
+                if (!AppLaunchEntries.isPublicEntry(activity)
+                        || BuildConfig.APPLICATION_ID.equals(activity.packageName)) continue;
+                ComponentName component = AppLaunchEntries.component(activity);
+                String key = component.flattenToString();
+                if (!seen.add(key)) continue;
+                components.add(key);
+                labels.add(AppLaunchEntries.label(packages, activity));
+                users.add(ownerUser);
+                freezeStates.add(AppLaunchEntries.freezeState(activity));
+            }
+            result.putBoolean("success", true);
+        } catch (Exception error) {
+            android.util.Log.w("WorkbenchLive", "Unable to query launcher entries as Shell", error);
+            result.putBoolean("success", false);
+            result.putString("detail", error.getMessage() == null ? "无法读取完整应用列表" : error.getMessage());
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+        result.putStringArrayList("components", components);
+        result.putStringArrayList("labels", labels);
+        result.putIntegerArrayList("users", users);
+        result.putIntegerArrayList("freeze_states", freezeStates);
+        return result;
+    }
+
+    /** Unfreeze the selected package before opening it on the workbench's virtual display. */
+    @Override public synchronized Bundle prepareAppForLaunch(String component, int userId) {
+        checkCaller();
+        long identity = Binder.clearCallingIdentity();
+        try {
+            preparePackageForLaunch(component, userId);
+            Bundle result = new Bundle();
+            result.putBoolean("success", true);
+            result.putBoolean("unfrozen", true);
+            result.putString("detail", "应用已准备就绪");
+            return result;
+        } catch (Exception error) {
+            Bundle result = new Bundle();
+            result.putBoolean("success", false);
+            result.putString("detail", error.getMessage() == null ? "无法解冻此应用" : error.getMessage());
+            return result;
+        } finally {
+            Binder.restoreCallingIdentity(identity);
+        }
+    }
+
+    private void preparePackageForLaunch(String component, int userId) {
+        ComponentName name = ComponentName.unflattenFromString(component);
+        if (name == null || BuildConfig.APPLICATION_ID.equals(name.getPackageName()))
+            throw new IllegalArgumentException("应用入口无效");
+        if (userId != ownerUser && !cloneApps.isCloneUser(userId))
+            throw new SecurityException("目标用户不可用");
+
+        // These commands are idempotent for normal packages. They specifically restore packages
+        // frozen by Ice Box / 小黑屋 via pm hide or pm disable-user before ActivityManager launches them.
+        runWithTimeout(5, "/system/bin/pm", "unhide", "--user", Integer.toString(userId), name.getPackageName());
+        CommandResult enabled = runWithTimeout(5, "/system/bin/pm", "enable", "--user",
+                Integer.toString(userId), name.getPackageName());
+        if (!enabled.ok()) {
+            try {
+                ActivityInfo info = serviceContext.getPackageManager().getActivityInfo(
+                        name, PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (info == null || !info.enabled || info.applicationInfo == null || !info.applicationInfo.enabled) {
+                    throw new IllegalStateException(enabled.describe());
+                }
+            } catch (PackageManager.NameNotFoundException unavailable) {
+                throw new IllegalStateException(enabled.describe());
+            }
+        }
+    }
+
     @Override public synchronized Bundle openLiveWindow(String component, android.view.Surface surface,
             int width, int height, int density, int hostTask, IBinder token) throws RemoteException {
         checkCaller();
         attachSession(token);
         long identity = Binder.clearCallingIdentity();
-        try { return liveEngine.open(component, surface, width, height, density, hostTask); }
+        try {
+            preparePackageForLaunch(component, ownerUser);
+            return liveEngine.open(component, surface, width, height, density, hostTask);
+        } catch (RuntimeException error) {
+            Bundle result = new Bundle(); result.putBoolean("success", false);
+            result.putString("detail", error.getMessage()); return result;
+        }
         finally { Binder.restoreCallingIdentity(identity); }
     }
 
     @Override public synchronized Bundle openLiveInstance(String windowId,String component,android.view.Surface surface,int width,int height,int density,int hostTask,IBinder token)throws RemoteException{
         checkCaller();attachSession(token);long identity=Binder.clearCallingIdentity();
-        try{return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask);}finally{Binder.restoreCallingIdentity(identity);}
+        try{preparePackageForLaunch(component,ownerUser);return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask);}
+        catch(RuntimeException error){Bundle result=new Bundle();result.putBoolean("success",false);result.putString("detail",error.getMessage());return result;}
+        finally{Binder.restoreCallingIdentity(identity);}
     }
     @Override public synchronized Bundle openLiveInstanceWithBuffer(String windowId,String component,android.view.Surface surface,int width,int height,int density,int hostTask,int bufferEdge,IBinder token)throws RemoteException{
         checkCaller();attachSession(token);long identity=Binder.clearCallingIdentity();
-        try{return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge);}finally{Binder.restoreCallingIdentity(identity);}
+        try{preparePackageForLaunch(component,ownerUser);return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge);}
+        catch(RuntimeException error){Bundle result=new Bundle();result.putBoolean("success",false);result.putString("detail",error.getMessage());return result;}
+        finally{Binder.restoreCallingIdentity(identity);}
     }
     @Override public synchronized Bundle openLiveInstanceForUser(String windowId,String component,int userId,android.view.Surface surface,int width,int height,int density,int hostTask,int bufferEdge,IBinder token)throws RemoteException{
         checkCaller();attachSession(token);long identity=Binder.clearCallingIdentity();
-        try{return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge,userId);}finally{Binder.restoreCallingIdentity(identity);}
+        try{preparePackageForLaunch(component,userId);return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge,userId);}
+        catch(RuntimeException error){Bundle result=new Bundle();result.putBoolean("success",false);result.putString("detail",error.getMessage());return result;}
+        finally{Binder.restoreCallingIdentity(identity);}
     }
     @Override public synchronized Bundle openLiveInstanceConfigured(String windowId,String component,int userId,android.view.Surface surface,int width,int height,int density,int hostTask,int bufferEdge,boolean ignoreSizeRestrictions,IBinder token)throws RemoteException{
         checkCaller();attachSession(token);long identity=Binder.clearCallingIdentity();
-        try{return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge,userId,ignoreSizeRestrictions);}finally{Binder.restoreCallingIdentity(identity);}
+        try{preparePackageForLaunch(component,userId);return liveEngine.openInstance(windowId,component,surface,width,height,density,hostTask,bufferEdge,userId,ignoreSizeRestrictions);}
+        catch(RuntimeException error){Bundle result=new Bundle();result.putBoolean("success",false);result.putString("detail",error.getMessage());return result;}
+        finally{Binder.restoreCallingIdentity(identity);}
     }
     @Override public synchronized Bundle rebindInstanceSurface(String windowId,android.view.Surface surface,IBinder token){
         checkCaller();if(token==null||!token.equals(session))throw new SecurityException("工作台会话已结束");
