@@ -24,8 +24,6 @@
   &nbsp;·&nbsp;
   <a href="#手机竖屏模式">手机竖屏模式</a>
   &nbsp;·&nbsp;
-  <a href="#多任务布局">12 种多任务布局</a>
-  &nbsp;·&nbsp;
   <a href="#3-步快速上手">3 步快速上手</a>
   &nbsp;·&nbsp;
   <a href="#兼容性与更新">兼容性</a>
