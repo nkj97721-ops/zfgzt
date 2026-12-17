@@ -289,8 +289,16 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         if (userId != ownerUser && !cloneApps.isCloneUser(userId))
             throw new SecurityException("目标用户不可用");
 
-        // These commands are idempotent for normal packages. They specifically restore packages
-        // frozen by Ice Box / 小黑屋 via pm hide or pm disable-user before ActivityManager launches them.
+        // Avoid changing normal packages. Thaw only when the selected user's launcher
+        // entry reports disabled or hidden through Ice Box / 小黑屋.
+        ActivityInfo before = userId == ownerUser
+                ? AppLaunchEntries.find(serviceContext.getPackageManager(), name)
+                : cloneApps.find(name, userId);
+        if (before != null && before.applicationInfo != null
+                && AppLaunchEntries.freezeState(before) == 0
+                && before.enabled && before.applicationInfo.enabled) return;
+
+        // These commands restore packages frozen via pm hide or pm disable-user before launch.
         CommandResult unhidden = runWithTimeout(5, "/system/bin/pm", "unhide", "--user",
                 Integer.toString(userId), name.getPackageName());
         CommandResult enabled = runWithTimeout(5, "/system/bin/pm", "enable", "--user",
