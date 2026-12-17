@@ -192,7 +192,6 @@ public final class StageMenuPresentationTest {
         assertEquals("台前调度", single.modeRow().label);
         assertEquals("切多任务", single.modeRow().badge);
         assertEquals(Arrays.asList(
-                StageMenuPresentation.Command.SPLIT_CARD,
                 StageMenuPresentation.Command.APP_COMBINATIONS,
                 StageMenuPresentation.Command.APPEARANCE,
                 StageMenuPresentation.Command.MORE_SETTINGS), commands(single.quickActionRows()));
@@ -205,11 +204,10 @@ public final class StageMenuPresentationTest {
 
         StageMenuPresentation multi = new StageMenuPresentation(true, true, false, false);
         assertEquals(Arrays.asList(
-                StageMenuPresentation.Command.LAYOUT,
                 StageMenuPresentation.Command.APP_COMBINATIONS,
                 StageMenuPresentation.Command.APPEARANCE,
                 StageMenuPresentation.Command.MORE_SETTINGS), commands(multi.quickActionRows()));
-        assertEquals("分屏与布局", row(multi, StageMenuPresentation.Command.LAYOUT).label);
+        assertFalse(commands(multi.quickActionRows()).contains(StageMenuPresentation.Command.LAYOUT));
         assertFalse(commands(multi.moreRows()).contains(StageMenuPresentation.Command.OPEN_ON_PHYSICAL));
         assertFalse(commands(multi.moreRows()).contains(StageMenuPresentation.Command.NEW_WINDOW));
 
