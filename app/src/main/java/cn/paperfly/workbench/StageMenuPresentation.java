@@ -256,13 +256,6 @@ final class StageMenuPresentation {
         this.modeActionRows = Collections.unmodifiableList(modeActions);
 
         List<Row> quick = new ArrayList<>();
-        if (hasApp && cardCommands && !parallelMode) {
-            if (multiMember) {
-                quick.add(new Row(Command.LAYOUT, "分屏与布局", null, "分屏 / 自由", false, false, true, false));
-            } else {
-                quick.add(new Row(Command.SPLIT_CARD, "分屏卡片", null, "合并应用", false, false, true, false));
-            }
-        }
         quick.add(new Row(Command.APP_COMBINATIONS, "应用组合", null, "一键切换", false, false, true, false));
         quick.add(new Row(Command.APPEARANCE, parallelMode ? "背景与输入法" : "背景与微调", null,
                 parallelMode ? "壁纸 / 输入法" : "壁纸 / 宽度 / 输入法", false, false, true, false));
