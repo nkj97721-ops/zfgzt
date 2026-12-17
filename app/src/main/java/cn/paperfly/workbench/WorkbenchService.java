@@ -291,7 +291,6 @@ public class WorkbenchService extends IWorkbenchService.Stub {
 
         // These commands are idempotent for normal packages. They specifically restore packages
         // frozen by Ice Box / 小黑屋 via pm hide or pm disable-user before ActivityManager launches them.
-        runWithTimeout(5, "/system/bin/pm", "unhide", "--user", Integer.toString(userId), name.getPackageName());
         CommandResult unhidden = runWithTimeout(5, "/system/bin/pm", "unhide", "--user",
                 Integer.toString(userId), name.getPackageName());
         CommandResult enabled = runWithTimeout(5, "/system/bin/pm", "enable", "--user",
