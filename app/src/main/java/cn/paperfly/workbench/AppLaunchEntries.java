@@ -32,7 +32,8 @@ final class AppLaunchEntries {
         if (saved == null) return null;
         try {
             try {
-                ActivityInfo info = packages.getActivityInfo(saved, PackageManager.MATCH_DISABLED_COMPONENTS);
+                int lookupFlags = launcherLookupFlags();
+                ActivityInfo info = packages.getActivityInfo(saved, lookupFlags);
                 if (isPublicEntry(info)) return info;
             } catch (PackageManager.NameNotFoundException unavailable) {
                 // Fall through to launcher query (handles retired icon aliases and frozen apps).
@@ -41,7 +42,7 @@ final class AppLaunchEntries {
             // while OEM idle-frozen (e.g. ColorOS ofs=2) and updated/aliased entries still resolve.
             Intent launchers = launcherIntent().setPackage(saved.getPackageName());
             ActivityInfo fallback = null;
-            for (ResolveInfo result : packages.queryIntentActivities(launchers, PackageManager.MATCH_DISABLED_COMPONENTS)) {
+            for (ResolveInfo result : packages.queryIntentActivities(launchers, lookupFlags)) {
                 ActivityInfo info = result.activityInfo;
                 if (!isPublicEntry(info) || !saved.getPackageName().equals(info.packageName)) continue;
                 if (saved.equals(component(info))) return info;
@@ -54,19 +55,38 @@ final class AppLaunchEntries {
         return null;
     }
 
-    /** Bit 0: disabled by PackageManager; bit 1: hidden via pm hide / Ice Box. */
+    /** Include both disabled entries and packages hidden by pm hide / Ice Box. */
+    static int launcherLookupFlags() {
+        return PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_UNINSTALLED_PACKAGES;
+    }
+
+    /** Bit 0: package disabled by PackageManager; bit 1: package hidden via pm hide / Ice Box. */
     static int freezeState(ActivityInfo activity) {
-        if (activity == null || activity.applicationInfo == null) return 0;
-        int state = freezeState(activity.applicationInfo);
-        if (!activity.enabled) state |= 1;
-        return state;
+        return activity == null ? 0 : freezeState(activity.applicationInfo);
     }
 
     static int freezeState(ApplicationInfo application) {
         if (application == null) return 0;
-        int state = application.enabled ? 0 : 1;
-        if (isHidden(application)) state |= 2;
+        return freezeState(application.enabled, isHidden(application));
+    }
+
+    /** Pure package-state mapping shared with unit tests. Component aliases do not freeze a package. */
+    static int freezeState(boolean applicationEnabled, boolean hidden) {
+        int state = applicationEnabled ? 0 : 1;
+        if (hidden) state |= 2;
         return state;
+    }
+
+    /** Prefer a fresh package-level query; retain ActivityInfo as a fallback during package changes. */
+    static int freezeState(PackageManager packages, String packageName, ApplicationInfo fallback) {
+        if (packages != null && packageName != null) {
+            try {
+                return freezeState(packages.getApplicationInfo(packageName, launcherLookupFlags()));
+            } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
+                // A package can disappear briefly while it is being frozen, thawed, or updated.
+            }
+        }
+        return freezeState(fallback);
     }
 
     private static boolean isHidden(android.content.pm.ApplicationInfo info) {
