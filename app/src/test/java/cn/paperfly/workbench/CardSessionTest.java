@@ -30,6 +30,38 @@ public class CardSessionTest {
         s.select(3);assertEquals(3,s.primary());assertEquals(1,s.slotOf(1));assertEquals(1,s.slotOf(2));
         s.select(1);s.splitPrimary();assertEquals(3,s.size());assertEquals(4,draft.snapshot().cards.size());assertEquals("a",draft.snapshot().cards.get(0).id);
     }
+    @Test public void flattenGroupsMigratesSavedSplitAndFreeformCardsToIndependentApps() {
+        AppTarget a = new AppTarget("a/.Main"), b = new AppTarget("b/.Main");
+        AppTarget c = new AppTarget("c/.Main"), d = new AppTarget("d/.Main");
+        WorkspaceCard group = new WorkspaceCard("group", Arrays.asList(a, b, c), c.id).withFreeform(true);
+        WorkspaceCard freeformSingle = WorkspaceCard.single("single", d).withFreeform(true);
+        WorkspaceDefinition saved = new WorkspaceDefinition("current", "test",
+                Arrays.asList(group, freeformSingle), WorkspaceStyle.DEFAULT);
+        WorkspaceDraft draft = new WorkspaceDraft(saved);
+        CardSession session = new CardSession();
+        session.bind(draft);
+        session.add(1, a); session.add(2, b); session.add(3, c); session.add(4, d);
+
+        session.flattenGroups();
+
+        assertEquals(4, draft.snapshot().cards.size());
+        assertEquals(Arrays.asList(a), draft.snapshot().cards.get(0).apps);
+        assertEquals(Arrays.asList(b), draft.snapshot().cards.get(1).apps);
+        assertEquals(Arrays.asList(c), draft.snapshot().cards.get(2).apps);
+        assertEquals(Arrays.asList(d), draft.snapshot().cards.get(3).apps);
+        assertEquals("group", draft.snapshot().cards.get(0).id);
+        assertEquals("single", draft.snapshot().cards.get(3).id);
+        for (WorkspaceCard card : draft.snapshot().cards) {
+            assertFalse(card.freeform);
+            assertFalse(card.effectiveFreeform());
+        }
+        assertEquals(4, session.size());
+        // The original immutable saved snapshot is not mutated.
+        assertEquals(2, saved.cards.size());
+        assertEquals(3, saved.cards.get(0).apps.size());
+        assertTrue(saved.cards.get(0).freeform);
+    }
+
     @Test public void removingFocusedMemberKeepsRestOfGroupAndFallsBackFocus(){
         WorkspaceDraft draft=draft();CardSession s=new CardSession();s.bind(draft);s.add(1,"a/.Main");s.add(2,"b/.Main");s.mergeIntoPrimary(2);s.select(2);s.remove(2);
         assertEquals(1,s.primary());assertEquals(1,s.size());assertEquals(3,draft.snapshot().cards.size());assertEquals(1,draft.snapshot().cards.get(0).apps.size());
