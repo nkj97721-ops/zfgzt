@@ -133,6 +133,6 @@ final class CloneApplications {
     private List<ResolveInfo> query(Intent intent, int userId) throws ReflectiveOperationException {
         PackageManager packages = context.getPackageManager();
         Method query = PackageManager.class.getMethod("queryIntentActivitiesAsUser", Intent.class, int.class, int.class);
-        return (List<ResolveInfo>) query.invoke(packages, intent, PackageManager.MATCH_DISABLED_COMPONENTS, userId);
+        return (List<ResolveInfo>) query.invoke(packages, intent, AppLaunchEntries.launcherLookupFlags(), userId);
     }
 }
