@@ -258,7 +258,7 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         components.add(key);
         labels.add(AppLaunchEntries.label(packages, activity));
         users.add(ownerUser);
-        freezeStates.add(AppLaunchEntries.freezeState(activity));
+        freezeStates.add(AppLaunchEntries.freezeState(packages, activity.packageName, activity.applicationInfo));
     }
 
     /** Unfreeze the selected package before opening it on the workbench's virtual display. */
@@ -295,8 +295,9 @@ public class WorkbenchService extends IWorkbenchService.Stub {
                 ? AppLaunchEntries.find(serviceContext.getPackageManager(), name)
                 : cloneApps.find(name, userId);
         if (before != null && before.applicationInfo != null
-                && AppLaunchEntries.freezeState(before) == 0
-                && before.enabled && before.applicationInfo.enabled) return;
+                && AppLaunchEntries.freezeState(serviceContext.getPackageManager(), name.getPackageName(),
+                        before.applicationInfo) == 0
+                && before.applicationInfo.enabled) return;
 
         // These commands restore packages frozen via pm hide or pm disable-user before launch.
         CommandResult unhidden = runWithTimeout(5, "/system/bin/pm", "unhide", "--user",
@@ -309,11 +310,12 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         if (refreshed == null || refreshed.applicationInfo == null) {
             throw new IllegalStateException(enabled.ok() ? "解冻后仍无法找到应用" : enabled.describe());
         }
-        int state = AppLaunchEntries.freezeState(refreshed);
+        int state = AppLaunchEntries.freezeState(serviceContext.getPackageManager(), name.getPackageName(),
+                refreshed.applicationInfo);
         if ((state & 2) != 0) {
             throw new IllegalStateException(unhidden.ok() ? "应用仍处于隐藏状态" : unhidden.describe());
         }
-        if ((state & 1) != 0 || !refreshed.enabled || !refreshed.applicationInfo.enabled) {
+        if ((state & 1) != 0 || !refreshed.applicationInfo.enabled) {
             throw new IllegalStateException(enabled.ok() ? "应用仍处于停用状态" : enabled.describe());
         }
     }
