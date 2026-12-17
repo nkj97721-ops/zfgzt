@@ -31,8 +31,8 @@ final class AppLaunchEntries {
         if (saved == null) return null;
         try {
             try {
-                ActivityInfo info = packages.getActivityInfo(saved, 0);
-                if (isPublicEntry(info) && info.applicationInfo.enabled) return info;
+                ActivityInfo info = packages.getActivityInfo(saved, PackageManager.MATCH_DISABLED_COMPONENTS);
+                if (isPublicEntry(info)) return info;
             } catch (PackageManager.NameNotFoundException unavailable) {
                 // Fall through to launcher query (handles retired icon aliases and frozen apps).
             }
@@ -40,7 +40,7 @@ final class AppLaunchEntries {
             // while OEM idle-frozen (e.g. ColorOS ofs=2) and updated/aliased entries still resolve.
             Intent launchers = launcherIntent().setPackage(saved.getPackageName());
             ActivityInfo fallback = null;
-            for (ResolveInfo result : packages.queryIntentActivities(launchers, 0)) {
+            for (ResolveInfo result : packages.queryIntentActivities(launchers, PackageManager.MATCH_DISABLED_COMPONENTS)) {
                 ActivityInfo info = result.activityInfo;
                 if (!isPublicEntry(info) || !saved.getPackageName().equals(info.packageName)) continue;
                 if (saved.equals(component(info))) return info;
@@ -51,6 +51,24 @@ final class AppLaunchEntries {
             // Treat a failed package lookup as temporarily unavailable, including during updates.
         }
         return null;
+    }
+
+    /** Bit 0: disabled by PackageManager; bit 1: hidden via pm hide / Ice Box. */
+    static int freezeState(ActivityInfo activity) {
+        if (activity == null || activity.applicationInfo == null) return 0;
+        int state = (!activity.applicationInfo.enabled || !activity.enabled) ? 1 : 0;
+        if (isHidden(activity.applicationInfo)) state |= 2;
+        return state;
+    }
+
+    private static boolean isHidden(android.content.pm.ApplicationInfo info) {
+        try {
+            java.lang.reflect.Field field = android.content.pm.ApplicationInfo.class.getDeclaredField("privateFlags");
+            field.setAccessible(true);
+            return ((((Integer) field.get(info)) & 1) != 0);
+        } catch (Throwable unavailable) {
+            return (info.flags & (1 << 27)) != 0;
+        }
     }
 
     static ComponentName component(ActivityInfo info) {
