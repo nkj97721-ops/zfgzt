@@ -31,6 +31,7 @@ final class StageControls extends FrameLayout {
     private final LinearLayout strip;
     private final FrameLayout menuButton;
     private final ImageButton backButton, modeButton;
+    private final boolean modeAvailable;
     private final int chromeDescendantFocusability = getDescendantFocusability();
     private boolean chromeInteractive = true;
     private boolean singleButtonMode;
@@ -54,7 +55,7 @@ final class StageControls extends FrameLayout {
         backButton.setOnClickListener(v -> back.run());
         strip.addView(backButton, actionSize());
 
-        boolean modeAvailable = switchMode != null;
+        modeAvailable = switchMode != null;
         String modeLabel = c.getString(modeAvailable ? R.string.stage_switch_mode : R.string.stage_switch_mode_unavailable);
         modeButton = WorkbenchUi.iconButton(c, WorkbenchIcon.Kind.MULTITASK, modeLabel);
         modeButton.setBackground(insetChrome(WorkbenchUi.touch(c, 0, BUTTON_RADIUS_DP), BUTTON_INSET_X_DP, BUTTON_INSET_Y_DP));
@@ -106,7 +107,7 @@ final class StageControls extends FrameLayout {
     void fit(int width) {
         int pad = dp(STRIP_PAD_X_DP);
         int inner = Math.max(dp(36), width - 2 * pad - 2 * dp(STRIP_INSET_X_DP));
-        boolean showMode = width >= dp(THREE_BUTTONS_MIN_DP);
+        boolean showMode = modeAvailable && width >= dp(THREE_BUTTONS_MIN_DP);
         boolean showBack = width >= dp(TWO_BUTTONS_MIN_DP);
         int count = 1 + (showBack ? 1 : 0) + (showMode ? 1 : 0);
         int actionWidth = Math.min(dp(ACTION_WIDTH_DP), inner / count);
