@@ -403,7 +403,7 @@ public final class StageActivity extends Activity {
             displayProfiles=library.displayProfiles;
             imeWidthCompatOverrides=library.imeWidthCompat;
             try{draft=new WorkspaceDraft(definition);}catch(IllegalArgumentException error){configurationFailed(error.getMessage());return;}
-            slots.bind(draft);lastQueuedDraft=definition;style=definition.style;initial=draft.targets();
+            slots.bind(draft);slots.flattenGroups();lastQueuedDraft=draft.snapshot();style=definition.style;initial=draft.targets();
             applyLoadedMenuPreferences(library.menuPreferences);
             background.apply(this,backdropHost,style);
             relayout();connect();
@@ -488,16 +488,8 @@ public final class StageActivity extends Activity {
         if(!started&&!backdropHost.isSceneReady()){scene.post(this::connect);return;}
         if(!started){started=true;restoring=true;
             lastSceneWidth=scene.getWidth();lastSceneHeight=scene.getHeight();
-            try{
-                if(initial!=null)for(AppTarget c:initial)addTarget(c);
-                // Older saved workspaces may contain grouped cards. Flatten them to
-                // independent app cards so no split layout survives an upgrade.
-                for(AppWindow window:new ArrayList<>(windows)){
-                    WorkspaceCard card=slots.card(window.id);
-                    if(card!=null&&card.apps.size()>1&&!card.apps.get(0).id.equals(window.windowId))
-                        slots.detach(window.id);
-                }
-            }finally{restoring=false;}
+            try{if(initial!=null)for(AppTarget c:initial)addTarget(c);}
+            finally{restoring=false;}
             loadDockRecents();arrange(false);changed();
             if(windows.isEmpty())pickApp();}
         flushPendingImeCompatResize();
