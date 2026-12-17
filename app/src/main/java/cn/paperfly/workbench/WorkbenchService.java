@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.os.Binder;
@@ -193,19 +194,44 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         try {
             PackageManager packages = serviceContext.getPackageManager();
             int flags = PackageManager.MATCH_DISABLED_COMPONENTS | PackageManager.MATCH_UNINSTALLED_PACKAGES;
-            List<ResolveInfo> entries = packages.queryIntentActivities(AppLaunchEntries.launcherIntent(), flags);
             Set<String> seen = new HashSet<>();
-            for (ResolveInfo resolved : entries) {
-                ActivityInfo activity = resolved.activityInfo;
-                if (!AppLaunchEntries.isPublicEntry(activity)
-                        || BuildConfig.APPLICATION_ID.equals(activity.packageName)) continue;
-                ComponentName component = AppLaunchEntries.component(activity);
-                String key = component.flattenToString();
-                if (!seen.add(key)) continue;
-                components.add(key);
-                labels.add(AppLaunchEntries.label(packages, activity));
-                users.add(ownerUser);
-                freezeStates.add(AppLaunchEntries.freezeState(activity));
+
+            // First use PackageManager's launcher query for ordinary and disabled activities.
+            List<ResolveInfo> launchers = packages.queryIntentActivities(AppLaunchEntries.launcherIntent(), flags);
+            for (ResolveInfo resolved : launchers) {
+                appendApplicationEntry(packages, resolved.activityInfo, seen, components, labels, users, freezeStates);
+            }
+
+            // pm hide can hide a package from the global launcher query on some ROMs.
+            // Shell can still enumerate installed package names; query each package's
+            // launcher activities with MATCH_DISABLED_COMPONENTS to recover its entry.
+            CommandResult listed = runWithTimeout(5, "/system/bin/pm", "list", "packages", "-u",
+                    "--user", Integer.toString(ownerUser));
+            if (listed.ok()) {
+                for (String line : listed.output.split("\\r?\\n")) {
+                    String trimmed = line.trim();
+                    if (!trimmed.startsWith("package:")) continue;
+                    String packageName = trimmed.substring("package:".length()).trim();
+                    if (packageName.isEmpty() || BuildConfig.APPLICATION_ID.equals(packageName)) continue;
+                    try {
+                        ApplicationInfo app = packages.getApplicationInfo(packageName, flags);
+                        // -u also lists retained data for uninstalled packages; don't expose those.
+                        if ((app.flags & ApplicationInfo.FLAG_INSTALLED) == 0) continue;
+                        Intent packageLauncher = AppLaunchEntries.launcherIntent().setPackage(packageName);
+                        List<ResolveInfo> packageEntries = packages.queryIntentActivities(packageLauncher, flags);
+                        for (ResolveInfo resolved : packageEntries) {
+                            ActivityInfo activity = resolved.activityInfo;
+                            if (activity != null && packageName.equals(activity.packageName)) {
+                                appendApplicationEntry(packages, activity, seen, components, labels, users, freezeStates);
+                            }
+                        }
+                    } catch (PackageManager.NameNotFoundException | RuntimeException unavailable) {
+                        // A package may be transitioning during an install, update, or freeze operation.
+                    }
+                }
+            } else {
+                android.util.Log.w("WorkbenchLive", "pm list packages unavailable; using PackageManager launcher results: "
+                        + listed.describe());
             }
             result.putBoolean("success", true);
         } catch (Exception error) {
@@ -220,6 +246,19 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         result.putIntegerArrayList("users", users);
         result.putIntegerArrayList("freeze_states", freezeStates);
         return result;
+    }
+
+    private void appendApplicationEntry(PackageManager packages, ActivityInfo activity, Set<String> seen,
+            ArrayList<String> components, ArrayList<String> labels, ArrayList<Integer> users,
+            ArrayList<Integer> freezeStates) {
+        if (!AppLaunchEntries.isPublicEntry(activity) || BuildConfig.APPLICATION_ID.equals(activity.packageName)) return;
+        ComponentName component = AppLaunchEntries.component(activity);
+        String key = component.flattenToString();
+        if (!seen.add(key)) return;
+        components.add(key);
+        labels.add(AppLaunchEntries.label(packages, activity));
+        users.add(ownerUser);
+        freezeStates.add(AppLaunchEntries.freezeState(activity));
     }
 
     /** Unfreeze the selected package before opening it on the workbench's virtual display. */
