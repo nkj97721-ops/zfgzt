@@ -17,6 +17,28 @@ final class CardSession {
         for(WorkspaceCard card:value.cards){boolean available=false;for(AppTarget app:card.apps){componentCards.put(app.id,card);available|=bindings.containsValue(app.id);}if(available)activeCache.add(card);}
     }
     void bind(WorkspaceDraft draft){this.draft=draft;bindings.clear();revision++;}
+    /** Flatten all previously saved split/freeform groups while preserving app order and stable first IDs. */
+    void flattenGroups() {
+        if (draft == null) return;
+        WorkspaceDefinition current = draft.snapshot();
+        List<WorkspaceCard> flattened = new ArrayList<>();
+        boolean changed = false;
+        for (WorkspaceCard card : current.cards) {
+            if (card.apps.size() > 1) {
+                changed = true;
+                for (int i = 0; i < card.apps.size(); i++) {
+                    flattened.add(WorkspaceCard.single(i == 0 ? card.id : UUID.randomUUID().toString(),
+                            card.apps.get(i)));
+                }
+            } else if (card.freeform) {
+                changed = true;
+                flattened.add(card.withFreeform(false));
+            } else {
+                flattened.add(card);
+            }
+        }
+        if (changed) draft.replace(current.withCards(flattened));
+    }
     void add(int id,String component){bindings.put(id,component.contains("/")?new AppTarget(component).id:component);revision++;}
     void add(int id,AppTarget target){bindings.put(id,target.id);revision++;}
     WorkspaceCard card(int id){ensure();return componentCards.get(bindings.get(id));}
