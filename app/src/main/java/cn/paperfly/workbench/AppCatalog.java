@@ -371,6 +371,7 @@ final class AppCatalog {
             List<String> components = result.getStringArrayList("components"), labels = result.getStringArrayList("labels");
             List<String> profiles = result.getStringArrayList("profiles");
             List<Integer> users = result.getIntegerArrayList("users");
+            List<Integer> freezeStates = result.getIntegerArrayList("freeze_states");
             if (components == null || labels == null || profiles == null || users == null
                     || components.size() != labels.size() || components.size() != profiles.size()
                     || components.size() != users.size()) return;
@@ -380,8 +381,9 @@ final class AppCatalog {
                 int userId = users.get(i);
                 if (name == null || userId <= 0 || ownPackage.equals(name.getPackageName())) continue;
                 String label = labels.get(i), profile = profiles.get(i);
+                int freezeState = freezeStates != null && i < freezeStates.size() ? freezeStates.get(i) : 0;
                 appendDistinct(entries, seen, new Entry(label + " · " + profile,
-                        name.flattenToString(), name.getPackageName(), label, userId));
+                        name.flattenToString(), name.getPackageName(), label, userId, freezeState));
             }
         } catch (Exception error) {
             Log.w("AppCatalog", "Clone launcher query failed", error);
