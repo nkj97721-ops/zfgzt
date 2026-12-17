@@ -14,9 +14,9 @@ public class AppListOrderTest {
     private final AppCatalog.Entry settings = app("设置", "settings", "She Zhi");
     private final List<AppCatalog.Entry> directory = List.of(settings, notes, browser);
 
-    @Test public void recentComponentsRankByPackage() {
+    @Test public void everyLegacyModeUsesAlphabeticalPinyinOrder() {
         List<String> recent = List.of("browser/.Alias", "settings/.Main", "browser/.Main");
-        assertEquals(List.of(browser, settings, notes),
+        assertEquals(List.of(notes, browser, settings),
                 AppListOrder.sorted(directory, AppListOrder.Mode.RECENT, recent, Map.of()));
     }
 
@@ -29,10 +29,10 @@ public class AppListOrderTest {
         assertTrue(notes.searchKey.contains("biji"));
     }
 
-    @Test public void installDatesSortNewestFirstWithStableNameFallback() {
-        assertEquals(List.of(settings, notes, browser), AppListOrder.sorted(directory,
+    @Test public void installDatesDoNotChangeAlphabeticalOrder() {
+        assertEquals(List.of(notes, browser, settings), AppListOrder.sorted(directory,
                 AppListOrder.Mode.INSTALLED, List.of(), Map.of("notes", 12L, "settings", 19L)));
-        assertEquals(List.of(notes, settings, browser), AppListOrder.sorted(directory,
+        assertEquals(List.of(notes, browser, settings), AppListOrder.sorted(directory,
                 AppListOrder.Mode.INSTALLED, List.of(), Map.of("notes", 12L, "settings", 12L)));
     }
 
