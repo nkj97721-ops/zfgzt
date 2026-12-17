@@ -36,7 +36,7 @@ final class CloneApplications {
     Bundle applications() {
         Bundle result = new Bundle();
         ArrayList<String> components = new ArrayList<>(), labels = new ArrayList<>(), profiles = new ArrayList<>();
-        ArrayList<Integer> users = new ArrayList<>();
+        ArrayList<Integer> users = new ArrayList<>(), freezeStates = new ArrayList<>();
         try {
             for (Profile profile : profiles()) {
                 Set<String> packages = new HashSet<>();
@@ -51,6 +51,7 @@ final class CloneApplications {
                         labels.add(label);
                         profiles.add(profile.name);
                         users.add(profile.id);
+                        freezeStates.add(AppLaunchEntries.freezeState(info));
                     }
                 } catch (ReflectiveOperationException | RuntimeException unavailable) {
                     android.util.Log.w("WorkbenchLive", "Clone launcher query unavailable user=" + profile.id, unavailable);
@@ -61,6 +62,7 @@ final class CloneApplications {
             result.putStringArrayList("labels", labels);
             result.putStringArrayList("profiles", profiles);
             result.putIntegerArrayList("users", users);
+            result.putIntegerArrayList("freeze_states", freezeStates);
         } catch (ReflectiveOperationException | RuntimeException error) {
             result.putString("detail", "无法读取分身应用");
             android.util.Log.w("WorkbenchLive", "Clone user query unavailable", error);
@@ -131,6 +133,6 @@ final class CloneApplications {
     private List<ResolveInfo> query(Intent intent, int userId) throws ReflectiveOperationException {
         PackageManager packages = context.getPackageManager();
         Method query = PackageManager.class.getMethod("queryIntentActivitiesAsUser", Intent.class, int.class, int.class);
-        return (List<ResolveInfo>) query.invoke(packages, intent, 0, userId);
+        return (List<ResolveInfo>) query.invoke(packages, intent, PackageManager.MATCH_DISABLED_COMPONENTS, userId);
     }
 }
