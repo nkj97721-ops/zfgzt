@@ -31,8 +31,8 @@ final class AppLaunchEntries {
     static ActivityInfo find(PackageManager packages, ComponentName saved) {
         if (saved == null) return null;
         try {
+            int lookupFlags = launcherLookupFlags();
             try {
-                int lookupFlags = launcherLookupFlags();
                 ActivityInfo info = packages.getActivityInfo(saved, lookupFlags);
                 if (isPublicEntry(info)) return info;
             } catch (PackageManager.NameNotFoundException unavailable) {
