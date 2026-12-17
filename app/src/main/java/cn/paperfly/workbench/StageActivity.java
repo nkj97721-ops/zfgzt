@@ -314,7 +314,7 @@ public final class StageActivity extends Activity {
         });
         configureFullscreenWindow();
         WindowCompat.setSystemBarsAppearance(getWindow(),false,false);
-        toolbar=new StageControls(this,this::returnHome,this::windowMenu,()->applyAppearance(style,!parallelMode()));
+        toolbar=new StageControls(this,this::returnHome,this::windowMenu);
         toolbar.setVisibility(View.INVISIBLE);
         scene.addView(toolbar,new FrameLayout.LayoutParams(dp(190),dp(48),Gravity.TOP));toolbar.setTranslationZ(dp(30));
         topRailHandle=new TopRailHandle(this,this::windowMenu);
@@ -2087,7 +2087,7 @@ public final class StageActivity extends Activity {
     }
     private void updateSplitDivider(){
         if(splitDivider==null)return;AppWindow w=primary();WorkspaceCard card=w==null?null:slots.card(w.id);
-        boolean visible=!parallelMode()&&card!=null&&card.apps.size()>1&&!card.effectiveFreeform()&&!resizing&&!canvasSettling()&&lastFrameNanos==0;
+        boolean visible=false; // Split-card divider is intentionally disabled in this build.
         if(!visible){splitDivider.setVisibility(View.GONE);splitDivider.cancel();return;}
         boolean fullscreenPrimary=presentation.workspaceFullscreen();
         StageLayout canvas=canvasLayout(fullscreenPrimary);StageLayout.Bounds reference=canvas.canvasTarget(0,0),target=target(0);
@@ -4969,7 +4969,8 @@ public final class StageActivity extends Activity {
         WorkspaceStylePanel.show(this,style,parallelMode(),imeCompat,this::showWorkbenchDialog,this::applyAppearance,this::chooseBackground);
     }
     private void applyAppearance(WorkspaceStyle value,boolean parallel){
-        boolean modeChanged=presentation.setParallelMode(parallel);
+        // This build keeps one main window and a side application rail; split/multi-task mode is disabled.
+        boolean modeChanged=presentation.setParallelMode(false);
         if(modeChanged){
             saveMenuPreferences();
             parallelLayoutChanged=true;
@@ -5288,8 +5289,6 @@ public final class StageActivity extends Activity {
                             ()->withDockWindow(item.id,this::openOnPhysicalDisplay)));
                 actions.add(new DockPopover.Action(WorkbenchIcon.Kind.PLUS,"新建此应用窗口",false,
                         ()->withDockWindow(item.id,this::newInstance)));
-                if(card.apps.size()>1)actions.add(new DockPopover.Action(WorkbenchIcon.Kind.SPLIT,"移出分屏组",false,
-                        ()->withDockWindow(item.id,window->{if(slots.detach(window.id))groupChanged();})));
                 actions.add(new DockPopover.Action(WorkbenchIcon.Kind.CLOSE,"关闭此窗口",true,
                         ()->withDockWindow(item.id,this::remove)));
             }
@@ -5371,6 +5370,7 @@ public final class StageActivity extends Activity {
     private void dockPinLimit(){notice("最多固定 "+WorkspaceOptions.MAX_DOCK_APPS+" 个应用");}
 
     private boolean beginDockDrag(StageDock.Item item,View anchor,float rawX,float rawY){
+        if(!parallelMode())return false;
         if(ending||paused||item==null||item.isFolder()||!item.available||scene.getWidth()==0)return false;
         if(!parallelMode()&&(!dockShown||!presentation.showsDock()))return false;
         for(AppWindow w:windows)w.cancelTouch();
@@ -5647,9 +5647,6 @@ public final class StageActivity extends Activity {
         d.row(WorkbenchIcon.Kind.APPS,"切换到窗口",null,false,false,()->select(w));
         d.row(WorkbenchIcon.Kind.PLUS,"新建此应用窗口",null,false,false,()->newInstance(w));
         boolean pinned=pinnedInDock(w.component);d.row(WorkbenchIcon.Kind.COLLECTION,pinned?"取消 Dock 固定":"固定到 Dock",null,false,false,()->pinApp(w.component,!pinned));
-        if(slots.card(w.id).apps.size()>1)d.row(WorkbenchIcon.Kind.SPLIT,"移出分组，保留窗口",null,false,false,()->{slots.detach(w.id);groupChanged();});
-        if(parallelMode()&&parallelTiles.size()==2&&parallelTile(w)>=0)
-            d.row(WorkbenchIcon.Kind.SPLIT,"双窗排列",null,true,false,this::showParallelPairLayout);
         d.row(WorkbenchIcon.Kind.CLOSE,"关闭此窗口","仅移出这个应用，其他窗口保留",false,true,()->remove(w));showWorkbenchDialog(d);
     }
     private void loadParallelLayoutPrefs(){
@@ -5866,8 +5863,8 @@ public final class StageActivity extends Activity {
     private void applyLoadedMenuPreferences(MenuPreferences preferences){
         lastQueuedMenuPreferences=preferences;
         railActivity.setKeepActive(preferences.railKeepActive);
-        railActivity.setInteractive(preferences.parallelMode);
-        presentation.setParallelMode(preferences.parallelMode);
+        railActivity.setInteractive(false);
+        presentation.setParallelMode(false);
         presentation.setWorkspaceFullscreen(preferences.workspaceFullscreen);
         fullscreenMotion.snap(preferences.workspaceFullscreen);
         touchGesturesEnabled=preferences.touchGesturesEnabled;
@@ -5880,6 +5877,7 @@ public final class StageActivity extends Activity {
         if(!windows.isEmpty())enqueueDeferredWindows();
         updateStageControls();
         refreshDock();
+        if(preferences.parallelMode)saveMenuPreferences();
     }
     private void saveMenuPreferences(){
         if(draft==null)return;
