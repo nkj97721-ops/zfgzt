@@ -295,19 +295,18 @@ public class WorkbenchService extends IWorkbenchService.Stub {
                 Integer.toString(userId), name.getPackageName());
         CommandResult enabled = runWithTimeout(5, "/system/bin/pm", "enable", "--user",
                 Integer.toString(userId), name.getPackageName());
-        try {
-            ApplicationInfo refreshed = serviceContext.getPackageManager().getApplicationInfo(
-                    name.getPackageName(), PackageManager.MATCH_DISABLED_COMPONENTS
-                            | PackageManager.MATCH_UNINSTALLED_PACKAGES);
-            int state = AppLaunchEntries.freezeState(refreshed);
-            if ((state & 2) != 0) {
-                throw new IllegalStateException(unhidden.ok() ? "应用仍处于隐藏状态" : unhidden.describe());
-            }
-            if ((state & 1) != 0 || !refreshed.enabled) {
-                throw new IllegalStateException(enabled.ok() ? "应用仍处于停用状态" : enabled.describe());
-            }
-        } catch (PackageManager.NameNotFoundException unavailable) {
+        ActivityInfo refreshed = userId == ownerUser
+                ? AppLaunchEntries.find(serviceContext.getPackageManager(), name)
+                : cloneApps.find(name, userId);
+        if (refreshed == null || refreshed.applicationInfo == null) {
             throw new IllegalStateException(enabled.ok() ? "解冻后仍无法找到应用" : enabled.describe());
+        }
+        int state = AppLaunchEntries.freezeState(refreshed);
+        if ((state & 2) != 0) {
+            throw new IllegalStateException(unhidden.ok() ? "应用仍处于隐藏状态" : unhidden.describe());
+        }
+        if ((state & 1) != 0 || !refreshed.enabled || !refreshed.applicationInfo.enabled) {
+            throw new IllegalStateException(enabled.ok() ? "应用仍处于停用状态" : enabled.describe());
         }
     }
 
