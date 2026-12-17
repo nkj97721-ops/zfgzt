@@ -292,18 +292,23 @@ public class WorkbenchService extends IWorkbenchService.Stub {
         // These commands are idempotent for normal packages. They specifically restore packages
         // frozen by Ice Box / 小黑屋 via pm hide or pm disable-user before ActivityManager launches them.
         runWithTimeout(5, "/system/bin/pm", "unhide", "--user", Integer.toString(userId), name.getPackageName());
+        CommandResult unhidden = runWithTimeout(5, "/system/bin/pm", "unhide", "--user",
+                Integer.toString(userId), name.getPackageName());
         CommandResult enabled = runWithTimeout(5, "/system/bin/pm", "enable", "--user",
                 Integer.toString(userId), name.getPackageName());
-        if (!enabled.ok()) {
-            try {
-                ActivityInfo info = serviceContext.getPackageManager().getActivityInfo(
-                        name, PackageManager.MATCH_DISABLED_COMPONENTS);
-                if (info == null || !info.enabled || info.applicationInfo == null || !info.applicationInfo.enabled) {
-                    throw new IllegalStateException(enabled.describe());
-                }
-            } catch (PackageManager.NameNotFoundException unavailable) {
-                throw new IllegalStateException(enabled.describe());
+        try {
+            ApplicationInfo refreshed = serviceContext.getPackageManager().getApplicationInfo(
+                    name.getPackageName(), PackageManager.MATCH_DISABLED_COMPONENTS
+                            | PackageManager.MATCH_UNINSTALLED_PACKAGES);
+            int state = AppLaunchEntries.freezeState(refreshed);
+            if ((state & 2) != 0) {
+                throw new IllegalStateException(unhidden.ok() ? "应用仍处于隐藏状态" : unhidden.describe());
             }
+            if ((state & 1) != 0 || !refreshed.enabled) {
+                throw new IllegalStateException(enabled.ok() ? "应用仍处于停用状态" : enabled.describe());
+            }
+        } catch (PackageManager.NameNotFoundException unavailable) {
+            throw new IllegalStateException(enabled.ok() ? "解冻后仍无法找到应用" : enabled.describe());
         }
     }
 
