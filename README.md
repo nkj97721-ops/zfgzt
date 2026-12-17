@@ -6,7 +6,7 @@
 
 **为 Android 平板与手机打造的实时多应用工作台**
 
-把正在用的应用留在侧栏或顶部卡片栏，随时一眼看清实时画面；轻点即切主窗口，拖入主区即成分屏，常用组合一键唤醒。
+把正在用的应用留在侧栏或顶部卡片栏，随时一眼看清实时画面；轻点即可切换主窗口，常用组合一键唤醒。
 
 <p>
   <a href="https://github.com/businiaoyo/paperfly-stage/releases/latest">
@@ -47,7 +47,7 @@
 | --- | --- |
 | **实时卡片，无感换主** | 侧栏与顶部卡片均呈现应用真实画面；轻点即可平滑切为主应用，原应用退回卡片栏继续保留现场，不重启、不重载。 |
 | **平板 & 手机双形态** | 平板与横屏采用沉浸透视侧栏；手机竖屏自动切换为**顶部横排卡片栏**，主应用全宽 1:1 铺满，单手操作同样顺手。 |
-| **灵活分屏 & 视口适配** | 拖拽侧卡直达分屏，支持自由移动缩放与 **12 种多任务布局**；锁竖屏应用在横屏自动以无黑边圆角竖窗居中，支持四档比例与三档字号。 |
+| **单主窗口 & 视口适配** | 工作台始终保持一个主应用窗口，侧栏 / 顶部卡片用于快速切换；锁竖屏应用在横屏自动以无黑边圆角竖窗居中，支持四档比例与三档字号。 |
 | **高刷跟手 & 跨应用归位** | Android 14+ 自有虚拟屏对齐物理主屏高刷（实测 144 / 240 Hz）；应用内跳转拉起工作台另一应用时自动归位并切为主卡。 |
 | **应用组合 & 分身独立运行** | 把常用多应用工作流存成组合，支持桌面快捷方式一键拉起；支持系统分身应用独立识别、同台运行与持久化保存。 |
 | **免 Root 激活 & 应用内升级** | 通过本机无线 ADB、USB 或 Shizuku 激活，无需 Root；V1.1.0 起支持在 App 内直接检查、下载并校验 GitHub 正式版更新。 |
@@ -85,7 +85,7 @@ Dock 可按需隐藏或自动收起，所有常用开关（「侧栏保持活跃
 在手机竖屏等窄屏场景下，工作台默认自动启用**顶部横向卡片栏**，彻底告别左右挤压：
 
 - **全宽 1:1 主视野**：主应用占满屏幕宽度，隐藏 Dock 后纵向直达底部，几乎零多余留白。
-- **直觉单手手势**：顶部卡片栏左右滑动切换、**轻点无感换主**、**向下拖入主区直接上下分屏**、**向上滑出移除卡片**；主卡顶缘正中提供紧凑的 `···` 菜单胶囊。
+- **直觉单手手势**：顶部卡片栏左右滑动切换、**轻点无感换主**、**向上滑出移除卡片**；主卡顶缘正中提供紧凑的 `···` 菜单胶囊。
 - **自动随横竖屏切换**：手机旋转至横屏或使用平板时自动保持原有左右侧栏，也可在「外观与比例」中随时手动切换。
 
 <div align="center">
@@ -105,67 +105,13 @@ Dock 可按需隐藏或自动收起，所有常用开关（「侧栏保持活跃
 
 ---
 
-## 在主区同时用几个应用
+## 单主窗口与多应用切换
 
-- **拖拽即分屏**：把侧卡或顶部卡片直接拖进主区即可合成分屏，拖动中间分隔条实时重分配宽度；切换其他应用时，整组分屏会一起退回卡片栏。
-- **自由窗口**：切换到自由布局后，可像桌面系统一样分别移动、缩放与层叠多个应用窗口。
-- **锁竖屏应用无黑边适配**：横屏下自动以 `9:16` / `3:4` 圆角竖窗居中呈现；长按 Dock 应用图标可随时调节四档窗口比例与三档内容大小。
-- **跨应用跳转自动归位**：在一个应用里点击链接拉起工作台中的另一张卡片时，目标任务会自动归位并切为主窗口，原应用优雅退回侧栏。
+工作台只保留一个主应用窗口。其他已加入的应用显示在侧栏或顶部卡片栏中，点按即可切换主窗口；应用会留在工作台中，方便再次切回。
 
-<table>
-  <tr>
-    <td align="center" width="50%">
-      <a href="docs/screens/split.webp"><img src="docs/screens/split.webp" alt="并排分屏" /></a><br />
-      <sub><strong>并排分屏</strong> · 拖入主区即合为一组</sub>
-    </td>
-    <td align="center" width="50%">
-      <a href="docs/screens/split-resized.webp"><img src="docs/screens/split-resized.webp" alt="拖动后重新分配宽度" /></a><br />
-      <sub><strong>实时调比例</strong> · 拖动分隔条画面即时跟随</sub>
-    </td>
-  </tr>
-</table>
-
-<div align="center">
-  <a href="docs/screens/freeform.webp"><img src="docs/screens/freeform.webp" alt="自由窗口布局" width="90%" /></a><br />
-  <sub>自由窗口模式 · 多个应用独立移动与缩放</sub>
-</div>
-
----
-
-## 多任务布局
-
-点击左上角多任务图标即可进入平铺多任务，直接操作屏幕上的每一个窗口；通过 Dock 右侧的布局按钮可在双窗、三窗、四窗的 **12 种网格布局**间一键切换。
-
-<table>
-  <tr>
-    <td align="center" width="33%"><a href="docs/screens/two-columns.webp"><img src="docs/screens/two-columns.webp" alt="左右双分" /></a><br /><sub>左右双分</sub></td>
-    <td align="center" width="33%"><a href="docs/screens/three-left.webp"><img src="docs/screens/three-left.webp" alt="左一右二" /></a><br /><sub>左一右二</sub></td>
-    <td align="center" width="33%"><a href="docs/screens/four-grid.webp"><img src="docs/screens/four-grid.webp" alt="四宫格" /></a><br /><sub>四宫格</sub></td>
-  </tr>
-</table>
-
-<details>
-<summary><strong>展开查看全部 12 种多任务布局预览</strong>（点击图片可放大）</summary>
-
-<br />
-
-| 左右双分 | 上下双分 |
-| :---: | :---: |
-| [![左右双分](docs/screens/two-columns.webp)](docs/screens/two-columns.webp) | [![上下双分](docs/screens/two-rows.webp)](docs/screens/two-rows.webp) |
-
-| 左一右二 | 左二右一 | 三列并排 |
-| :---: | :---: | :---: |
-| [![左一右二](docs/screens/three-left.webp)](docs/screens/three-left.webp) | [![左二右一](docs/screens/three-right.webp)](docs/screens/three-right.webp) | [![三列并排](docs/screens/three-columns.webp)](docs/screens/three-columns.webp) |
-
-| 上一下二 | 上二下一 | 四宫格 |
-| :---: | :---: | :---: |
-| [![上一下二](docs/screens/three-top.webp)](docs/screens/three-top.webp) | [![上二下一](docs/screens/three-bottom.webp)](docs/screens/three-bottom.webp) | [![四宫格](docs/screens/four-grid.webp)](docs/screens/four-grid.webp) |
-
-| 上三下一 | 上一下三 | 左一右三 | 左三右一 |
-| :---: | :---: | :---: | :---: |
-| [![上三下一](docs/screens/four-top-three.webp)](docs/screens/four-top-three.webp) | [![上一下三](docs/screens/four-bottom-three.webp)](docs/screens/four-bottom-three.webp) | [![左一右三](docs/screens/four-right-three.webp)](docs/screens/four-right-three.webp) | [![左三右一](docs/screens/four-left-three.webp)](docs/screens/four-left-three.webp) |
-
-</details>
+- **一个主窗口**：不提供拖入分屏、自由窗口、窗口层叠或网格平铺功能。
+- **保留应用现场**：切换主应用时，其他应用留在侧栏 / 顶部卡片栏，按需再次点按。
+- **独立卡片**：升级后，旧版本保存的分屏应用组会自动拆为独立应用卡片。
 
 ---
 
@@ -186,7 +132,7 @@ Dock 可按需隐藏或自动收起，所有常用开关（「侧栏保持活跃
 > 系统要求 **Android 11 及以上**，无线 / USB 激活全程**无需 Root**，配对与连接仅限本机回环地址。
 
 1. **安装应用**：前往 [GitHub Releases](https://github.com/businiaoyo/paperfly-stage/releases/latest) 下载最新 `OpenWorkbench-*-public-debug.apk` 并安装。
-2. **本机无线配对**：打开工作台进入「无线激活」→ 在系统开发者选项中开启「无线调试」并选择「使用配对码配对设备」→ 下拉通知栏在激活通知中输入 6 位配对码（若看不到通知，可分屏在「高级选项」手动输入）。
+2. **本机无线配对**：打开工作台进入「无线激活」→ 在系统开发者选项中开启「无线调试」并选择「使用配对码配对设备」→ 下拉通知栏在激活通知中输入 6 位配对码（若看不到通知，也可在「高级选项」手动输入）。
 3. **进入工作台**：返回确认服务已连接后即可添加应用；重启设备或覆盖安装后，直接使用已配对身份一键重连即可。
 
 > [!IMPORTANT]
@@ -227,6 +173,6 @@ python3 scripts/check-architecture.py
 | 核心入口 | 职责说明 |
 | --- | --- |
 | [`model`](app/src/main/java/cn/paperfly/workbench/model) · [`data`](app/src/main/java/cn/paperfly/workbench/data) | 纯 Java 配置模型、稳定身份、草稿与保存组合的持久化及 schema 迁移 |
-| [`StageLayout.java`](app/src/main/java/cn/paperfly/workbench/StageLayout.java) · [`CardSession.java`](app/src/main/java/cn/paperfly/workbench/CardSession.java) | 工作台几何规则（侧栏 / 手机顶部栏 / 分屏）、卡片归属、焦点与合并拆分 |
+| [`StageLayout.java`](app/src/main/java/cn/paperfly/workbench/StageLayout.java) · [`CardSession.java`](app/src/main/java/cn/paperfly/workbench/CardSession.java) | 工作台几何规则（单主窗口、侧栏 / 手机顶部栏）、应用卡片归属与焦点 |
 | [`WorkbenchService.java`](app/src/main/java/cn/paperfly/workbench/WorkbenchService.java) | 自有虚拟显示器生命周期管理、任务归属校验与有序输入投递 |
 | [`third_party/libadb-android-bc`](third_party/libadb-android-bc/UPSTREAM.md) | 本机无线 ADB 配对、连接与协议单测（含上游版本与许可说明） |
