@@ -40,5 +40,7 @@ interface IWorkbenchService {
     Bundle runningBackgroundApps() = 33;
     Bundle openLiveWindowOnPhysicalDisplay(int displayId, IBinder session) = 34;
     Bundle liveStageWindows(IBinder session) = 35;
+    Bundle applicationDirectory() = 36;
+    Bundle prepareAppForLaunch(String component, int userId) = 37;
     void destroy() = 16777114;
 }
