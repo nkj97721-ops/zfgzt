@@ -3,6 +3,7 @@ package cn.paperfly.workbench;
 import android.content.ComponentName;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 
@@ -56,8 +57,15 @@ final class AppLaunchEntries {
     /** Bit 0: disabled by PackageManager; bit 1: hidden via pm hide / Ice Box. */
     static int freezeState(ActivityInfo activity) {
         if (activity == null || activity.applicationInfo == null) return 0;
-        int state = (!activity.applicationInfo.enabled || !activity.enabled) ? 1 : 0;
-        if (isHidden(activity.applicationInfo)) state |= 2;
+        int state = freezeState(activity.applicationInfo);
+        if (!activity.enabled) state |= 1;
+        return state;
+    }
+
+    static int freezeState(ApplicationInfo application) {
+        if (application == null) return 0;
+        int state = application.enabled ? 0 : 1;
+        if (isHidden(application)) state |= 2;
         return state;
     }
 
