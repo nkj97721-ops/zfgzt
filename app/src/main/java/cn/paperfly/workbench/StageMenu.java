@@ -172,7 +172,6 @@ final class StageMenu {
         WorkbenchDialog d = new WorkbenchDialog(activity, surfaceTitle, null, 480).anchoredTo(anchor).menuSurface();
 
         headerRow(d, hasApp ? app : surfaceTitle, hasApp, memory, powerSummary, powerColor, actions::back, actions::memory);
-        modeStrip(d, presentation.modeRow(), parallelMode, actions::multitask);
         heroCards(d, presentation.heroRows(), actions);
 
         if (presentation.showsStageDirectControls()) {
