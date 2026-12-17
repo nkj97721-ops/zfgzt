@@ -488,7 +488,16 @@ public final class StageActivity extends Activity {
         if(!started&&!backdropHost.isSceneReady()){scene.post(this::connect);return;}
         if(!started){started=true;restoring=true;
             lastSceneWidth=scene.getWidth();lastSceneHeight=scene.getHeight();
-            try{if(initial!=null)for(AppTarget c:initial)addTarget(c);}finally{restoring=false;}
+            try{
+                if(initial!=null)for(AppTarget c:initial)addTarget(c);
+                // Older saved workspaces may contain grouped cards. Flatten them to
+                // independent app cards so no split layout survives an upgrade.
+                for(AppWindow window:new ArrayList<>(windows)){
+                    WorkspaceCard card=slots.card(window.id);
+                    if(card!=null&&card.apps.size()>1&&!card.apps.get(0).id.equals(window.windowId))
+                        slots.detach(window.id);
+                }
+            }finally{restoring=false;}
             loadDockRecents();arrange(false);changed();
             if(windows.isEmpty())pickApp();}
         flushPendingImeCompatResize();
@@ -5522,6 +5531,8 @@ public final class StageActivity extends Activity {
         resumeRailCard(dragged,()->{if(target!=null&&slots.card(target.id)!=slots.card(dragged.id))resumeRailCard(target,apply,null);else apply.run();},null);
     }
     private boolean handleDockDrag(android.view.DragEvent event){
+        // App-to-app grouping and drag-to-split are intentionally disabled.
+        if(!parallelMode())return false;
         if(!(event.getLocalState() instanceof StageDock.Drag)||ending)return false;
         StageDock.Drag drag=(StageDock.Drag)event.getLocalState();
         AppWindow window=byId(drag.id);
